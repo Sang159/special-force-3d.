@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Special Force 3D</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#111;font-family:Arial,sans-serif;touch-action:none}
+#game{position:fixed;inset:0}canvas{display:block}
+#hud{position:fixed;top:10px;left:10px;color:#fff;background:#0009;padding:10px 13px;border:1px solid #ffffff55;border-radius:10px;font-weight:bold;line-height:1.6;z-index:2}
+#hint{position:fixed;top:10px;right:10px;color:white;background:#0008;padding:8px 10px;border-radius:9px;font-size:12px;z-index:2}
+#controls{position:fixed;inset:0;z-index:3;pointer-events:none}
+#stickBase{position:absolute;left:24px;bottom:28px;width:132px;height:132px;border-radius:50%;background:#ffffff25;border:2px solid #ffffff88;pointer-events:auto;touch-action:none}
+#stick{position:absolute;left:39px;top:39px;width:50px;height:50px;border-radius:50%;background:#ffffffbb;border:2px solid white}
+#fire{position:absolute;right:25px;bottom:35px;width:94px;height:94px;border-radius:50%;border:3px solid #fff;background:#d52b22dd;color:white;font-weight:bold;font-size:18px;pointer-events:auto;touch-action:none}
+#reload{position:absolute;right:34px;bottom:145px;padding:12px 16px;border-radius:12px;border:1px solid white;background:#222c;color:white;pointer-events:auto}
+#overlay{position:fixed;inset:0;background:#000b;color:white;display:flex;align-items:center;justify-content:center;text-align:center;z-index:5;padding:24px}
+#panel{max-width:420px;background:#18231e;border:1px solid #8db49a;border-radius:18px;padding:24px}
+button{cursor:pointer}#start{background:#1b9b55;color:white;border:0;border-radius:12px;padding:14px 24px;font-size:18px;font-weight:bold;margin-top:12px}
+#cross{position:fixed;left:50%;top:50%;width:20px;height:20px;transform:translate(-50%,-50%);z-index:2;pointer-events:none}
+#cross:before,#cross:after{content:"";position:absolute;background:#fff;width:2px;height:20px;left:9px}
+#cross:after{transform:rotate(90deg)}
+#toast{position:fixed;top:23%;left:50%;transform:translateX(-50%);color:white;font-weight:bold;text-shadow:0 2px 4px #000;z-index:4}
+@media(min-width:800px){#hint:after{content:" • Máy tính: WASD + chuột + click"}}
+</style>
+<link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#1b2b21"></head>
+<body>
+<div id="game"></div>
+<div id="hud">❤️ Máu: <span id="hp">100</span><br>🔫 Đạn: <span id="ammo">30</span>/30<br>⭐ Điểm: <span id="score">0</span><br>👾 Địch: <span id="left">0</span></div>
+<div id="hint">Kéo cần trái để đi • Vuốt bên phải để nhìn</div>
+<div id="cross"></div><div id="toast"></div>
+<div id="controls">
+ <div id="stickBase"><div id="stick"></div></div>
+ <button id="fire">FIRE</button><button id="reload">NẠP ĐẠN</button>
+</div>
+<div id="overlay"><div id="panel"><h1>⚔ SPECIAL FORCE 3D</h1><p>Tiêu diệt toàn bộ mục tiêu trong khu chiến trường.</p><p>Di chuyển bằng cần trái, vuốt màn hình bên phải để ngắm và giữ FIRE để bắn.</p><button id="start">BẮT ĐẦU</button></div></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+<script>
+(()=>{
+const root=document.getElementById('game');
+if(!window.THREE){document.getElementById('panel').innerHTML='<h2>Không tải được thư viện 3D</h2><p>Hãy bật Internet rồi tải lại trang.</p>';return;}
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x91b8cf);scene.fog=new THREE.Fog(0x91b8cf,24,85);
+const camera=new THREE.PerspectiveCamera(75,innerWidth/innerHeight,.1,120);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;root.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xddeeff,0x536044,1.35));
+const sun=new THREE.DirectionalLight(0xfff0d5,1.2);sun.position.set(-15,25,10);sun.castShadow=true;scene.add(sun);
+const mat=(c)=>new THREE.MeshStandardMaterial({color:c,roughness:.9});
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(110,110),mat(0x526746));ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const grid=new THREE.GridHelper(100,50,0x657c50,0x657c50);grid.position.y=.015;scene.add(grid);
+function box(x,y,z,sx,sy,sz,color){let m=new THREE.Mesh(new THREE.BoxGeometry(sx,sy,sz),mat(color));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);return m;}
+for(let i=0;i<32;i++){let x=(Math.random()-.5)*90,z=(Math.random()-.5)*90;if(Math.abs(x)<8&&Math.abs(z)<8)continue;box(x,.65,z,.5,1.3,.5,0x5c4934);let crown=new THREE.Mesh(new THREE.ConeGeometry(1.5,3,7),mat(0x285438));crown.position.set(x,2.6,z);crown.castShadow=true;scene.add(crown);}
+for(let i=0;i<12;i++){let x=(Math.random()-.5)*65,z=(Math.random()-.5)*65;box(x,.65,z,2,1.3,2,0x77796d);}
+camera.position.set(0,1.7,5);
+let yaw=0,pitch=0,hp=100,ammo=30,score=0,started=false,ended=false,reloading=false;
+const enemies=[];const bullets=[];
+const hpEl=document.getElementById('hp'),ammoEl=document.getElementById('ammo'),scoreEl=document.getElementById('score'),leftEl=document.getElementById('left'),toast=document.getElementById('toast');
+function makeEnemy(x,z){
+ const g=new THREE.Group();g.position.set(x,0,z);
+ const body=new THREE.Mesh(new THREE.BoxGeometry(.65,1,.35),mat(0x9b4935));body.position.y=1.05;body.castShadow=true;g.add(body);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.25,12,10),mat(0xc99b78));head.position.y=1.72;g.add(head);
+ const helmet=new THREE.Mesh(new THREE.SphereGeometry(.28,12,8,0,Math.PI*2,0,Math.PI/2),mat(0x333d31));helmet.position.y=1.83;g.add(helmet);
+ const legmat=mat(0x353c32);
+ for(let s of [-1,1]){let leg=new THREE.Mesh(new THREE.BoxGeometry(.22,.65,.25),legmat);leg.position.set(s*.19,.33,0);g.add(leg);}
+ scene.add(g);enemies.push({g,hp:3,fire:1+Math.random()*2,alive:true});
+}
+for(let i=0;i<7;i++){let a=i/7*Math.PI*2;makeEnemy(Math.sin(a)*13,Math.cos(a)*13-2);}
+function updateHUD(){hpEl.textContent=hp;ammoEl.textContent=ammo;scoreEl.textContent=score;leftEl.textContent=enemies.filter(e=>e.alive).length;}
+function endGame(win){ended=true;document.getElementById('overlay').style.display='flex';document.getElementById('panel').innerHTML=`<h1>${win?'🏆 CHIẾN THẮNG!':'💥 NHIỆM VỤ THẤT BẠI'}</h1><p>Điểm của bạn: <b>${score}</b></p><button id="start">CHƠI LẠI</button>`;document.getElementById('start').onclick=()=>location.reload();}
+function shoot(){
+ if(!started||ended||reloading)return;if(ammo<=0){toast.textContent='Hết đạn!';setTimeout(()=>toast.textContent='',900);return;}
+ ammo--;updateHUD();
+ const dir=new THREE.Vector3();camera.getWorldDirection(dir);
+ const ray=new THREE.Raycaster(camera.position,dir,0,45);
+ const targets=[];enemies.forEach(e=>{if(e.alive)e.g.traverse(o=>{if(o.isMesh)targets.push(o);});});
+ const hits=ray.intersectObjects(targets,false);
+ if(hits.length){let e=enemies.find(e=>e.alive&&e.g===hits[0].object.parent);if(!e)e=enemies.find(e=>e.alive&&e.g.children.includes(hits[0].object));if(e){e.hp--;if(e.hp<=0){e.alive=false;scene.remove(e.g);score+=100;toast.textContent='+100';setTimeout(()=>toast.textContent='',500);if(enemies.every(v=>!v.alive))endGame(true);}}}
+ updateHUD();
+}
+function reload(){if(reloading||ammo===30||!started||ended)return;reloading=true;toast.textContent='Đang nạp đạn...';setTimeout(()=>{ammo=30;reloading=false;toast.textContent='';updateHUD();},1100);}
+document.getElementById('fire').addEventListener('pointerdown',e=>{e.preventDefault();shoot();fireTimer=setInterval(shoot,180);});
+let fireTimer=null;['pointerup','pointercancel','pointerleave'].forEach(ev=>document.getElementById('fire').addEventListener(ev,()=>{clearInterval(fireTimer);fireTimer=null;}));
+document.getElementById('reload').onclick=reload;
+const base=document.getElementById('stickBase'),knob=document.getElementById('stick');let joy={x:0,y:0},joyId=null;
+base.addEventListener('pointerdown',e=>{joyId=e.pointerId;base.setPointerCapture(joyId);moveJoy(e);});
+base.addEventListener('pointermove',e=>{if(e.pointerId===joyId)moveJoy(e);});
+function moveJoy(e){let r=base.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),max=43;if(len>max){dx=dx/len*max;dy=dy/len*max;}joy.x=dx/max;joy.y=dy/max;knob.style.transform=`translate(${dx}px,${dy}px)`;}
+function resetJoy(){joy={x:0,y:0};joyId=null;knob.style.transform='translate(0,0)';}
+base.addEventListener('pointerup',resetJoy);base.addEventListener('pointercancel',resetJoy);
+let lookId=null,lastX=0,lastY=0;
+renderer.domElement.addEventListener('pointerdown',e=>{if(e.clientX<innerWidth*.38)return;lookId=e.pointerId;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(lookId);});
+renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerId!==lookId||!started)return;let dx=e.clientX-lastX,dy=e.clientY-lastY;lastX=e.clientX;lastY=e.clientY;yaw-=dx*.004;pitch-=dy*.004;pitch=Math.max(-1.25,Math.min(1.25,pitch));});
+renderer.domElement.addEventListener('pointerup',()=>lookId=null);renderer.domElement.addEventListener('pointercancel',()=>lookId=null);
+const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key===' ')shoot();if(e.key.toLowerCase()==='r')reload();});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+document.getElementById('start').onclick=()=>{started=true;document.getElementById('overlay').style.display='none';};
+let last=performance.now();
+function animate(now){requestAnimationFrame(animate);let dt=Math.min((now-last)/1000,.04);last=now;
+ if(started&&!ended){
+  let forward=-(joy.y||((keys.w?1:0)-(keys.s?1:0))),side=joy.x||((keys.d?1:0)-(keys.a?1:0));
+  let f=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),r=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw));
+  camera.position.addScaledVector(f,forward*5*dt);camera.position.addScaledVector(r,side*5*dt);
+  camera.position.x=THREE.MathUtils.clamp(camera.position.x,-48,48);camera.position.z=THREE.MathUtils.clamp(camera.position.z,-48,48);
+  camera.rotation.order='YXZ';camera.rotation.y=yaw;camera.rotation.x=pitch;
+  enemies.forEach(e=>{if(!e.alive)return;let dx=camera.position.x-e.g.position.x,dz=camera.position.z-e.g.position.z,d=Math.hypot(dx,dz);if(d>2.4){e.g.position.x+=dx/d*.75*dt;e.g.position.z+=dz/d*.75*dt;e.g.lookAt(camera.position.x,0,camera.position.z);}else{e.fire-=dt;if(e.fire<=0){hp=Math.max(0,hp-8);e.fire=1.5+Math.random()*1.5;updateHUD();if(hp<=0)endGame(false);}}});
+ }
+ renderer.render(scene,camera);
+}
+requestAnimationFrame(animate);updateHUD();
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+})();
+</script>
+<script>if("serviceWorker" in navigator){window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));}</script></body></html>
